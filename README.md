@@ -1,27 +1,98 @@
-# 🌐 Personal Portfolio Website
+# 📝 Task Manager API
 
-This is a **personal portfolio website** built with **Django + Bootstrap**.  
-It showcases my **skills, projects, experience, and contact details** in a modern, responsive design.
-
----
+A simple Task Manager App built with Django REST Framework and JWT Authentication.
+It allows users to sign up, log in, and manage their tasks (add, edit, delete, mark as completed).
 
 ## 🚀 Features
 
-- 🏠 **Home Page** – Introduction with a hero banner and personal branding.  
-- 👨‍💻 **About Me** – Background, education, and professional journey.  
-- 🛠 **Skills** – Technical and professional skill sets with progress bars.  
-- 📂 **Projects** – Portfolio of completed and ongoing projects.  
-- 📞 **Contact Page** – Contact details (LinkedIn, GitHub, Email, Phone).  
-- 📱 **Responsive Design** – Mobile, tablet, and desktop friendly.  
-- 🎨 **Modern UI** – Styled with **Bootstrap 5** and **FontAwesome Icons**.  
+- User sign-up & login with JWT authentication (SimpleJWT)
 
----
+- Create, view, update, and delete tasks
 
-## 🛠️ Tech Stack
+- Toggle task status (pending ↔ completed)
 
-- **Backend:** [Django](https://www.djangoproject.com/)  
-- **Frontend:** [Bootstrap 5](https://getbootstrap.com/), HTML5, CSS3  
-- **Icons:** [FontAwesome](https://fontawesome.com/)  
-- **Database:** SQLite (default, can be switched to PostgreSQL/MySQL)  
+- User-specific tasks (each user only sees their own tasks)
 
----
+- Secured API endpoints with Bearer Token
+
+## ⚙️ Tech Stack
+
+- Backend: Django, Django REST Framework
+
+- Authentication: SimpleJWT (JSON Web Token)
+
+- Database: SQLite (default, can be replaced with PostgreSQL/MySQL)
+
+- API Testing: Postman
+
+## 🔑 API Endpoints
+### 🔹 Authentication
+
+- Register → POST /api/register/
+
+{
+  "username": "testuser",
+  "password": "mypassword"
+}
+
+- Login (get tokens) → POST /api/login/
+
+{
+  "username": "testuser",
+  "password": "mypassword"
+}
+
+- Response: after login
+{
+  "refresh": "xxxxx",
+  "access": "yyyyy"
+}
+
+- Refresh Token → POST /api/token/refresh/ if tocken is not working 
+
+{
+  "refresh": "xxxxx"
+}
+
+### 🔹 Tasks (Authenticated)
+
+- Headers for all requests:
+
+Authorization: Bearer <access_token>
+
+- List tasks → GET /api/tasks/
+
+- Create task → POST /api/tasks/
+
+{
+  "title": "Go to Delhi",
+  "description": "For Business Meeting"
+  "completed": false (This is default value)
+}
+
+- Update task (full) → PUT /api/tasks/<id>/
+
+{
+  "title": "Go to Delhi",
+  "description": "For Business Meeting"
+  "completed": true
+}
+
+
+- Update task (partial) → PATCH /api/tasks/<id>/
+
+{
+  "completed": true
+}
+
+- Delete task → DELETE /api/tasks/<id>/
+
+## 🧪 Testing with Postman
+
+- Register a user.
+
+- Login to get access + refresh tokens.
+
+- Use access token in Authorization tab → Type: Bearer Token.
+
+- Test task CRUD endpoints.
