@@ -21,14 +21,19 @@ from rest_framework.routers import DefaultRouter
 from tasks.views import TaskViewSet, UserCreateView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+# Router automatically creates RESTful routes for our ViewSets
 router = DefaultRouter()
 router.register(r"tasks", TaskViewSet, basename="task")
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     
+    # User Registration and JWT Authentication
     path("api/register/", UserCreateView.as_view(), name="register"),
     path("api/login/", TokenObtainPairView.as_view(), name="login"),
+    
+    # to refresh token
     path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     
-     path("api/", include(router.urls)),
+    path("api/", include(router.urls)),
 ]

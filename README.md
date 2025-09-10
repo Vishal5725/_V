@@ -1,5 +1,7 @@
 # 📝 Task Manager API
 
+## Overview
+
 A simple Task Manager App built with Django REST Framework and JWT Authentication.
 It allows users to sign up, log in, and manage their tasks (add, edit, delete, mark as completed).
 
@@ -26,6 +28,7 @@ It allows users to sign up, log in, and manage their tasks (add, edit, delete, m
 - API Testing: Postman
 
 ## 🔑 API Endpoints
+
 ### 🔹 Authentication
 
 - Register → POST /api/register/
@@ -96,3 +99,12 @@ Authorization: Bearer <access_token>
 - Use access token in Authorization tab → Type: Bearer Token.
 
 - Test task CRUD endpoints.
+
+## Usage
+Once the application is running, you can interact with the API using tools like Postman or curl. The following endpoints are available:
+
+- `POST /tasks` - Create a new task
+- `GET /tasks` - Retrieve all tasks
+- `GET /tasks/:id` - Retrieve a task by ID
+- `PUT /tasks/:id` - Update a task by ID
+- `DELETE /tasks/:id` - Delete a task by ID
