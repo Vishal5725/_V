@@ -1,0 +1,105 @@
+{% extends 'main.html' %}
+{% block main-content %}
+
+<section class="container py-5 mt-5 bg-light">
+
+  <h1 class="text-center bg-light" data-aos="fade-up">
+      {{ request.GET.counter }}. Project Name: {{ project.name }}
+  </h1>
+
+  <div class="card mb-4">
+    <div class="card-body" data-aos="fade-down">
+      <h2 class="text-center">Project Details</h2>
+      <div class="row">
+        <h4><strong>Description:</strong></h4>
+        <p>{{ project.description }}</p>
+
+        {% if project.technologies_used %}
+          <h5><strong>Technologies Used:</strong></h5>
+          <ul>
+            {% for tec in project.get_technologies_used_list %}
+              <li class="ms-4">{{ tec }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+
+        {% if project.key_features %}
+          <h5><strong>Key Features:</strong></h5>
+          <ul>
+            {% for feature in project.key_features %}
+              <li class="ms-4">{{ feature }}</li>
+            {% empty %}
+              <li>No key features listed.</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+
+        <h5><strong>Project Link:</strong></h5>
+        {% if project.project_url %}
+          <a href="{{ project.project_url }}" target="_blank" class="btn btn-danger btn-sm mt-4">View Project</a>
+        {% else %}
+          <p class="btn btn-warning mt-4">Link is not available.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Project Images -->
+  <div class="card mb-4">
+    <div class="card-body" data-aos="fade-down">
+      <h3 class="text-center mt-0">Project Images</h3>
+      <div class="row mt-5 g-4">
+        {% for image in project_images %}
+          <div class="col-md-6 col-lg-4">
+            <div class="card shadow-sm border-0">
+              <img src="{{ image.image.url }}" 
+                   class="img-fluid rounded project-thumbnail" 
+                   alt="{{ project.name }} image" 
+                   data-bs-toggle="modal" 
+                   data-bs-target="#imageModal" 
+                   data-image-url="{{ image.image.url }}" />
+            </div>
+          </div>
+        {% empty %}
+          <div class="col-12">
+            <p class="text-center text-muted">No images available for this project.</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal fade" id="imageModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-body text-center">
+          <img id="modalImage" src="" class="img-fluid rounded" alt="Full view" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const thumbnails = document.querySelectorAll('.project-thumbnail');
+    const modalImage = document.getElementById('modalImage');
+
+    thumbnails.forEach(thumbnail => {
+      thumbnail.addEventListener('click', () => {
+        modalImage.src = thumbnail.getAttribute('data-image-url');
+      });
+    });
+  });
+</script>
+
+<style>
+  #modalImage {
+    max-height: 80vh;
+    object-fit: contain;
+  }
+</style>
+
+{% endblock %}
