@@ -1,6 +1,6 @@
 // Reusable UI primitives
 import { useState, useRef, useEffect } from 'react'
-import { Search, ChevronDown, X } from 'lucide-react'
+import { Search, ChevronDown, X, Trash2, CheckSquare, Square } from 'lucide-react'
 
 export function Spinner({ size = 'md' }) {
   const s = { sm: 'w-4 h-4', md: 'w-6 h-6', lg: 'w-10 h-10' }[size]
@@ -70,19 +70,19 @@ export function Modal({ open, onClose, title, children, wide = false }) {
 
 export function Badge({ status }) {
   const map    = { pending: 'badge-pending', partial: 'badge-partial', paid: 'badge-paid' }
-  const labels = { pending: 'Pending', partial: 'Pending', paid: 'Paid' }  // partial → Pending label
+  const labels = { pending: 'Pending', partial: 'Pending', paid: 'Paid' }
   return <span className={map[status] || 'badge bg-slate-100 text-slate-600'}>{labels[status] || status}</span>
 }
 
-export function ConfirmDialog({ open, onClose, onConfirm, title, message, loading }) {
+export function ConfirmDialog({ open, onClose, onConfirm, title, message, loading, danger = true }) {
   if (!open) return null
   return (
     <Modal open={open} onClose={onClose} title={title}>
       <p className="text-sm text-slate-500 mb-6">{message}</p>
       <div className="flex gap-3 justify-end">
         <button className="btn-secondary" onClick={onClose}>Cancel</button>
-        <button className="btn-danger" onClick={onConfirm} disabled={loading}>
-          {loading ? <Spinner size="sm" /> : 'Delete'}
+        <button className={danger ? 'btn-danger' : 'btn-primary'} onClick={onConfirm} disabled={loading}>
+          {loading ? <Spinner size="sm" /> : 'Confirm'}
         </button>
       </div>
     </Modal>
@@ -111,8 +111,64 @@ export function Th({ children, className = '' }) {
   return <th className={`px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase tracking-wide bg-slate-50 ${className}`}>{children}</th>
 }
 
-export function Td({ children, className = '' }) {
-  return <td className={`px-4 py-3 text-slate-700 border-t border-slate-50 ${className}`}>{children}</td>
+export function Td({ children, className = '', onClick }) {
+  return <td onClick={onClick} className={`px-4 py-3 text-slate-700 border-t border-slate-50 ${className}`}>{children}</td>
+}
+
+// ── SelectCheckbox ────────────────────────────────────────────────────────────
+/** Checkbox cell used in bulk-select tables */
+export function SelectCheckbox({ checked, onChange, indeterminate = false }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate
+  }, [indeterminate])
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      checked={checked}
+      onChange={onChange}
+      className="w-4 h-4 rounded accent-indigo-600 cursor-pointer"
+    />
+  )
+}
+
+// ── BulkActionBar ─────────────────────────────────────────────────────────────
+/**
+ * Sticky bottom bar that appears when rows are selected.
+ * Props:
+ *   count     — number of selected rows
+ *   onDelete  — async fn called when Delete is clicked
+ *   onClear   — fn to clear selection
+ *   deleting  — bool while API call is in flight
+ *   label     — noun for the items, e.g. "customer" (pluralised automatically)
+ *   extraActions — optional ReactNode for additional action buttons
+ */
+export function BulkActionBar({ count, onDelete, onClear, deleting, label = 'item', extraActions }) {
+  if (count === 0) return null
+  const noun = count === 1 ? label : `${label}s`
+  return (
+    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 px-5 py-3 bg-slate-900 text-white rounded-2xl shadow-2xl shadow-black/30 animate-in slide-in-from-bottom-4">
+      <span className="text-sm font-semibold">
+        <span className="px-2 py-0.5 bg-indigo-500 rounded-lg mr-2">{count}</span>
+        {noun} selected
+      </span>
+      <div className="w-px h-5 bg-white/20" />
+      {extraActions}
+      <button
+        onClick={onDelete}
+        disabled={deleting}
+        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-medium transition-colors disabled:opacity-60"
+      >
+        {deleting ? <Spinner size="sm" /> : <Trash2 className="w-3.5 h-3.5" />}
+        Delete {noun}
+      </button>
+      <button onClick={onClear}
+        className="flex items-center gap-1 text-white/60 hover:text-white text-sm transition-colors">
+        <X className="w-3.5 h-3.5" /> Clear
+      </button>
+    </div>
+  )
 }
 
 // ── SearchableSelect ──────────────────────────────────────────────────────────
@@ -140,12 +196,7 @@ export function SearchableSelect({ options = [], value, onChange, placeholder = 
     return () => document.removeEventListener('mousedown', handle)
   }, [])
 
-  const handleOpen = () => {
-    if (disabled) return
-    setOpen(true); setQuery('')
-    setTimeout(() => inputRef.current?.focus(), 50)
-  }
-
+  const handleOpen   = () => { if (disabled) return; setOpen(true); setQuery(''); setTimeout(() => inputRef.current?.focus(), 50) }
   const handleSelect = (val) => { onChange(val); setOpen(false); setQuery('') }
   const handleClear  = (e)   => { e.stopPropagation(); onChange(''); setOpen(false); setQuery('') }
 
@@ -195,11 +246,9 @@ export function DateRangeFilter({ from, to, onFromChange, onToChange, onClear })
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Date:</span>
-      <input type="date" value={from} onChange={e => onFromChange(e.target.value)}
-        className="input !py-1.5 !text-sm w-36" />
+      <input type="date" value={from} onChange={e => onFromChange(e.target.value)} className="input !py-1.5 !text-sm w-36" />
       <span className="text-slate-400 text-sm">→</span>
-      <input type="date" value={to} onChange={e => onToChange(e.target.value)}
-        className="input !py-1.5 !text-sm w-36" />
+      <input type="date" value={to}   onChange={e => onToChange(e.target.value)}   className="input !py-1.5 !text-sm w-36" />
       {(from || to) && (
         <button type="button" onClick={onClear}
           className="text-xs text-slate-400 hover:text-red-500 flex items-center gap-1 transition-colors">
@@ -211,11 +260,6 @@ export function DateRangeFilter({ from, to, onFromChange, onToChange, onClear })
 }
 
 // ── SummaryBar ────────────────────────────────────────────────────────────────
-/**
- * Shows 3 or 4 stats: Borrowed | Paid | [Advance] | Due
- * All values are already integers from backend — no ceiling needed here.
- * advance prop is optional; when > 0 it shows a 4th column and due shows ₹0.
- */
 export function SummaryBar({ borrowed, paid, advance = 0, due, loading = false }) {
   const fmt = (n) => `₹${Number(n).toLocaleString('en-IN')}`
   if (loading) return (

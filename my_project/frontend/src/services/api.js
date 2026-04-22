@@ -7,14 +7,12 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
-// ── Attach access token ───────────────────────────────────────────────────────
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('access_token')
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
-// ── Auto-refresh on 401 ───────────────────────────────────────────────────────
 let isRefreshing = false
 let queue = []
 
@@ -61,42 +59,55 @@ api.interceptors.response.use(
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 export const authApi = {
-  login: (data) => api.post('/auth/login/', data),
-  logout: (refresh) => api.post('/auth/logout/', { refresh }),
-  me: () => api.get('/auth/me/'),
-  getCustomers: () => api.get('/auth/customers/'),
-  createCustomer: (data) => api.post('/auth/customers/', data),
-  updateCustomer: (id, data) => api.patch(`/auth/customers/${id}/`, data),
-  deleteCustomer: (id) => api.delete(`/auth/customers/${id}/`),
+  login:               (data)    => api.post('/auth/login/', data),
+  logout:              (refresh) => api.post('/auth/logout/', { refresh }),
+  me:                  ()        => api.get('/auth/me/'),
+
+  // Customers — single
+  getCustomers:        ()        => api.get('/auth/customers/'),
+  createCustomer:      (data)    => api.post('/auth/customers/', data),
+  updateCustomer:      (id, data)=> api.patch(`/auth/customers/${id}/`, data),
+  deleteCustomer:      (id)      => api.delete(`/auth/customers/${id}/`),
+
+  // Customers — bulk
+  bulkCreateCustomers: (customers) => api.post('/auth/customers/bulk/', { customers }),
+  bulkDeleteCustomers: (ids)       => api.delete('/auth/customers/bulk-delete/', { data: { ids } }),
 }
 
 // ── Shop ──────────────────────────────────────────────────────────────────────
 export const shopApi = {
-  // Items
-  getItems: (params) => api.get('/shop/items/', { params }),
-  createItem: (data) => api.post('/shop/items/', data),
-  updateItem: (id, data) => api.patch(`/shop/items/${id}/`, data),
-  deleteItem: (id) => api.delete(`/shop/items/${id}/`),
+  // Items — single
+  getItems:           (params)    => api.get('/shop/items/', { params }),
+  createItem:         (data)      => api.post('/shop/items/', data),
+  updateItem:         (id, data)  => api.patch(`/shop/items/${id}/`, data),
+  deleteItem:         (id)        => api.delete(`/shop/items/${id}/`),
+  // Items — bulk
+  bulkCreateItems:    (items)     => api.post('/shop/items/bulk/', { items }),
+  bulkDeleteItems:    (ids)       => api.delete('/shop/items/bulk-delete/', { data: { ids } }),
 
-  // Borrows — params supports: status, customer, customer_search, date_from, date_to
-  getBorrows: (params) => api.get('/shop/borrows/', { params }),
-  getBorrow: (id) => api.get(`/shop/borrows/${id}/`),
-  createBorrow: (data) => api.post('/shop/borrows/', data),
-  deleteBorrow: (id) => api.delete(`/shop/borrows/${id}/`),
-  getBorrowSummary: (params) => api.get('/shop/borrows/summary/', { params }),
+  // Borrows — single
+  getBorrows:         (params)    => api.get('/shop/borrows/', { params }),
+  getBorrow:          (id)        => api.get(`/shop/borrows/${id}/`),
+  createBorrow:       (data)      => api.post('/shop/borrows/', data),
+  deleteBorrow:       (id)        => api.delete(`/shop/borrows/${id}/`),
+  getBorrowSummary:   (params)    => api.get('/shop/borrows/summary/', { params }),
+  // Borrows — bulk
+  bulkDeleteBorrows:  (ids)       => api.delete('/shop/borrows/bulk-delete/', { data: { ids } }),
 
-  // Payments — params supports: verified, borrow_entry, customer, customer_search, date_from, date_to
-  getPayments: (params) => api.get('/shop/payments/', { params }),
-  createPayment: (data) => api.post('/shop/payments/', data),
-  verifyPayment: (id, data) => api.post(`/shop/payments/${id}/verify/`, data),
+  // Payments — single
+  getPayments:        (params)    => api.get('/shop/payments/', { params }),
+  createPayment:      (data)      => api.post('/shop/payments/', data),
+  verifyPayment:      (id, data)  => api.post(`/shop/payments/${id}/verify/`, data),
+  // Payments — bulk (verified only)
+  bulkDeletePayments: (ids)       => api.delete('/shop/payments/bulk-delete/', { data: { ids } }),
 
   // Dashboards
-  adminDashboard: () => api.get('/shop/dashboard/admin/'),
-  customerDashboard: () => api.get('/shop/dashboard/customer/'),
+  adminDashboard:     ()          => api.get('/shop/dashboard/admin/'),
+  customerDashboard:  ()          => api.get('/shop/dashboard/customer/'),
 
   // Settings
-  getSettings: () => api.get('/shop/settings/'),
-  updateSettings: (data) => api.put('/shop/settings/', data, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  getSettings:        ()          => api.get('/shop/settings/'),
+  updateSettings:     (data)      => api.put('/shop/settings/', data, { headers: { 'Content-Type': 'multipart/form-data' } }),
 }
 
 export default api
