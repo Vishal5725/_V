@@ -2,6 +2,8 @@ from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
 from .views import (
     CustomTokenObtainPairView,
+    CustomerBulkCreateView,
+    CustomerBulkDeleteView,
     LogoutView,
     MeView,
     CustomerListCreateView,
@@ -20,4 +22,6 @@ urlpatterns = [
     # Customer management (admin only)
     path('customers/', CustomerListCreateView.as_view(), name='customer-list'),
     path('customers/<int:pk>/', CustomerDetailView.as_view(), name='customer-detail'),
+    path('customers/bulk/',         CustomerBulkCreateView.as_view(),  name='customer-bulk-create'),
+    path('customers/bulk-delete/',  CustomerBulkDeleteView.as_view(),  name='customer-bulk-delete'),
 ]

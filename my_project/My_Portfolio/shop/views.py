@@ -344,3 +344,73 @@ class CustomerDashboardView(APIView):
             'shop_whatsapp': shop.whatsapp_number,
             'upi_qr_image':  qr_url,
         })
+    
+
+# ── Bulk Item Create ──────────────────────────────────────────────────────────
+ 
+class ItemBulkCreateView(APIView):
+    """
+    POST /shop/items/bulk/
+    Body: { "items": [ {name, rate, quantity?, description?, is_active?}, … ] }
+    Returns: { created: count, updated: count, items: [...serialized] }
+ 
+    Uses upsert logic — if an item with the same name already exists its
+    rate / quantity / description are updated instead of creating a duplicate.
+    Max 500 rows per request.
+    """
+    permission_classes = [IsAuthenticated, IsAdminUser]
+ 
+    def post(self, request):
+        from .serializers import BulkItemCreateSerializer
+        serializer = BulkItemCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        result = serializer.save()
+ 
+        all_items = result['created'] + result['updated']
+        return Response({
+            'created': len(result['created']),
+            'updated': len(result['updated']),
+            'items': ItemSerializer(all_items, many=True).data,
+        }, status=status.HTTP_201_CREATED)
+ 
+ 
+# ── Bulk delete endpoints ─────────────────────────────────────────────────────
+ 
+class ItemBulkDeleteView(APIView):
+    """DELETE /shop/items/bulk-delete/  Body: { "ids": [1,2,3] }"""
+    permission_classes = [IsAuthenticated, IsAdminUser]
+ 
+    def delete(self, request):
+        ids = request.data.get('ids', [])
+        if not ids or not isinstance(ids, list):
+            return Response({'detail': 'Provide a list of ids.'}, status=status.HTTP_400_BAD_REQUEST)
+        count, _ = Item.objects.filter(id__in=ids).delete()
+        return Response({'deleted': count}, status=status.HTTP_200_OK)
+ 
+ 
+class BorrowBulkDeleteView(APIView):
+    """DELETE /shop/borrows/bulk-delete/  Body: { "ids": [1,2,3] }"""
+    permission_classes = [IsAuthenticated, IsAdminUser]
+ 
+    def delete(self, request):
+        ids = request.data.get('ids', [])
+        if not ids or not isinstance(ids, list):
+            return Response({'detail': 'Provide a list of ids.'}, status=status.HTTP_400_BAD_REQUEST)
+        count, _ = BorrowEntry.objects.filter(id__in=ids).delete()
+        return Response({'deleted': count}, status=status.HTTP_200_OK)
+ 
+ 
+class PaymentBulkDeleteView(APIView):
+    """
+    DELETE /shop/payments/bulk-delete/  Body: { "ids": [1,2,3] }
+    Only verified payments can be bulk-deleted this way.
+    """
+    permission_classes = [IsAuthenticated, IsAdminUser]
+ 
+    def delete(self, request):
+        ids = request.data.get('ids', [])
+        if not ids or not isinstance(ids, list):
+            return Response({'detail': 'Provide a list of ids.'}, status=status.HTTP_400_BAD_REQUEST)
+        count, _ = Payment.objects.filter(id__in=ids, is_verified=True).delete()
+        return Response({'deleted': count}, status=status.HTTP_200_OK)
+ 
