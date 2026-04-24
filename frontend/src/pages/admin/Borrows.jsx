@@ -6,7 +6,7 @@ import {
   SummaryBar, SelectCheckbox, BulkActionBar
 } from '../../components/UI'
 import toast from 'react-hot-toast'
-import { Plus, Trash2, ClipboardList, X, MessageCircle, Phone } from 'lucide-react'
+import { Plus, Trash2, ClipboardList, X, Phone } from 'lucide-react'
 import { format } from 'date-fns'
 
 const fmt = (n) => `₹${Number(n).toLocaleString('en-IN')}`
@@ -114,13 +114,6 @@ export default function AdminBorrows() {
       toast.success(`${res.data.deleted} entr${res.data.deleted!==1?'ies':'y'} deleted`)
       setConfirmBulk(false); loadBorrows(); loadSummary()
     }catch{toast.error('Bulk delete failed')} finally{setBulkDeleting(false)}
-  }
-
-  const sendReminder = b=>{
-    const phone=(b.customer_phone||'').replace(/\D/g,'')
-    const msg=`Hi ${b.customer_name}, you have ${fmt(b.balance_due)} pending. Please pay soon. Thank you!`
-    if(phone) window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank')
-    else toast.error('No phone number for this customer')
   }
 
   const previewTotal=lines.reduce((sum,l)=>{
@@ -267,11 +260,6 @@ export default function AdminBorrows() {
                   </div>
                 ))}
               </div>
-            )}
-            {Number(detail.balance_due)>0&&(
-              <button onClick={()=>{setDetail(null);sendReminder(detail)}} className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition-colors">
-                <MessageCircle className="w-4 h-4"/>Send Reminder — {fmt(detail.balance_due)} due
-              </button>
             )}
           </div>
         </Modal>

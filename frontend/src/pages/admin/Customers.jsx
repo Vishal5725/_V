@@ -1,11 +1,11 @@
 import { useEffect, useState, useRef } from 'react'
-import { authApi } from '../../services/api'
+import { authApi, shopApi } from '../../services/api'
 import {
   Modal, PageLoader, EmptyState, FormField, ConfirmDialog,
   TableWrapper, Th, Td, SelectCheckbox, BulkActionBar
 } from '../../components/UI'
 import toast from 'react-hot-toast'
-import { Plus, Pencil, Trash2, Users, Upload, Download, AlertCircle, X } from 'lucide-react'
+import { Plus, Pencil, Trash2, Users, Upload, Download, AlertCircle, X, MessageCircle } from 'lucide-react'
 import { format } from 'date-fns'
 
 const EMPTY = { username: '', first_name: '', last_name: '', phone_number: '', password: '' }
@@ -145,7 +145,6 @@ function BulkCustomerModal({ open, onClose, onSuccess }) {
         </div>
 
         <div className="p-6">
-          {/* Manual tab */}
           {tab === 'manual' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
@@ -195,7 +194,6 @@ function BulkCustomerModal({ open, onClose, onSuccess }) {
             </div>
           )}
 
-          {/* CSV tab — input */}
           {tab === 'csv' && !preview && (
             <div className="space-y-4">
               <div className="flex flex-wrap gap-2">
@@ -227,7 +225,6 @@ function BulkCustomerModal({ open, onClose, onSuccess }) {
             </div>
           )}
 
-          {/* CSV tab — preview */}
           {tab === 'csv' && preview && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
@@ -288,7 +285,6 @@ export default function AdminCustomers() {
   const load = () => authApi.getCustomers().then(r => { setCustomers(r.data.results ?? r.data); setSelected(new Set()) }).finally(() => setLoading(false))
   useEffect(() => { load() }, [])
 
-  // Selection helpers
   const allIds      = customers.map(c => c.id)
   const allSelected = selected.size === allIds.length && allIds.length > 0
   const someSelected = selected.size > 0 && !allSelected
@@ -330,6 +326,21 @@ export default function AdminCustomers() {
       setConfirmBulk(false); load()
     } catch { toast.error('Bulk delete failed') }
     finally { setBulkDeleting(false) }
+  }
+
+  const sendTotalDueReminder = async (c) => {
+    const phone = (c.phone_number || '').replace(/\D/g, '')
+    if (!phone) { toast.error('No phone number for this customer'); return }
+    try {
+      const res = await shopApi.getBorrowSummary({ customer: c.id })
+      const due = Number(res.data.total_due)
+      if (due <= 0) { toast('No pending due for this customer ✅'); return }
+      const name = `${c.first_name} ${c.last_name}`.trim() || c.username
+      const msg = `Hi ${name}, your total pending due amount is ₹${due.toLocaleString('en-IN')}. Please clear it at your earliest convenience. Thank you! 🙏`
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank')
+    } catch {
+      toast.error('Could not fetch due amount')
+    }
   }
 
   if (loading) return <PageLoader />
@@ -374,9 +385,42 @@ export default function AdminCustomers() {
                     <Td>{c.phone_number || <span className="text-slate-300">—</span>}</Td>
                     <Td className="text-xs text-slate-400">{c.date_joined ? format(new Date(c.date_joined),'dd MMM yyyy') : '—'}</Td>
                     <Td onClick={e => e.stopPropagation()}>
-                      <div className="flex items-center gap-2">
-                        <button onClick={() => openEdit(c)} className="p-1.5 rounded-lg hover:bg-indigo-50 text-slate-400 hover:text-indigo-600 transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
-                        <button onClick={() => setDeleteTarget(c)} className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                      <div className="flex items-center gap-2 flex-wrap">
+
+                        {/* ── WhatsApp Remind button — always visible with text ── */}
+                        {c.phone_number ? (
+                          <button
+                            onClick={() => sendTotalDueReminder(c)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-green-100 text-green-700 hover:bg-green-200 border border-green-200 transition-colors"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                            Remind
+                          </button>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed">
+                            <MessageCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                            No phone
+                          </span>
+                        )}
+
+                        {/* ── Edit button ── */}
+                        <button
+                          onClick={() => openEdit(c)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-600 hover:bg-indigo-100 border border-indigo-200 transition-colors"
+                        >
+                          <Pencil className="w-3.5 h-3.5 flex-shrink-0" />
+                          Edit
+                        </button>
+
+                        {/* ── Delete button ── */}
+                        <button
+                          onClick={() => setDeleteTarget(c)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
+                          Delete
+                        </button>
+
                       </div>
                     </Td>
                   </tr>

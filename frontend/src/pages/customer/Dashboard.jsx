@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { shopApi } from '../../services/api'
-import { PageLoader } from '../../components/UI'
+import { PageLoader, Modal } from '../../components/UI'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { MessageCircle, QrCode, ArrowRight, ClipboardList,
-         IndianRupee, CheckCircle2, TrendingDown, TrendingUp } from 'lucide-react'
+         IndianRupee, CheckCircle2, TrendingDown, TrendingUp, Plus } from 'lucide-react'
 import { format } from 'date-fns'
+import toast from 'react-hot-toast'
 
 // All amounts are integers from backend
 const fmt = (n) => `₹${Number(n).toLocaleString('en-IN')}`
@@ -15,10 +16,16 @@ export default function CustomerDashboard() {
   const [data, setData]     = useState(null)
   const [loading, setLoading] = useState(true)
   const [showQR, setShowQR] = useState(false)
+  const [modal, setModal]   = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [form, setForm]     = useState({ amount: '', method: 'online', screenshot_note: '' })
 
-  useEffect(() => {
+  const load = () => {
+    setLoading(true)
     shopApi.customerDashboard().then(r => setData(r.data)).finally(() => setLoading(false))
-  }, [])
+  }
+
+  useEffect(() => { load() }, [])
 
   if (loading) return <PageLoader />
 
@@ -31,6 +38,32 @@ export default function CustomerDashboard() {
     'Hi, I have made a payment. Please verify. – ' + (user?.full_name || user?.username)
   )}`
 
+  const openModal = () => {
+    setForm({ amount: String(totalDue), method: 'online', screenshot_note: '' })
+    setModal(true)
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    if (!form.amount || Number(form.amount) <= 0) { toast.error('Enter a valid amount'); return }
+    setSaving(true)
+    try {
+      await shopApi.createPayment({
+        amount: Number(form.amount),
+        method: form.method,
+        screenshot_note: form.screenshot_note,
+      })
+      toast.success('Payment recorded! Owner will verify shortly.')
+      setModal(false)
+      load()
+    } catch (err) {
+      const msg = err.response?.data?.detail
+        || Object.values(err.response?.data || {}).flat().join(' ')
+        || 'Failed to submit'
+      toast.error(msg)
+    } finally { setSaving(false) }
+  }
+
   // Card gradient: purple if advance, red if due, green if all clear
   const cardGradient = hasAdvance
     ? 'from-purple-500 to-violet-600'
@@ -41,12 +74,18 @@ export default function CustomerDashboard() {
   return (
     <div className="space-y-6 max-w-2xl">
       {/* Greeting */}
-      <div>
-        <h1 className="text-xl font-bold text-slate-800">
-          Hello, {user?.first_name || user?.username} 👋 Raju Pan Shop and General Store
-
-        </h1>
-        <p className="text-sm text-slate-400 mt-0.5">Here's your account summary</p>
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-xl font-bold text-slate-800">
+            Hello, {user?.first_name || user?.username} 👋 Raju Pan Shop and General Store
+          </h1>
+          <p className="text-sm text-slate-400 mt-0.5">Here's your account summary</p>
+        </div>
+        {hasDue && (
+          <button onClick={openModal} className="btn-primary flex-shrink-0">
+            <Plus className="w-4 h-4" /> Record Payment
+          </button>
+        )}
       </div>
 
       {/* ── Payment Summary card (4 stats) ── */}
@@ -170,6 +209,58 @@ export default function CustomerDashboard() {
           </div>
         </div>
       )}
+      {/* ── Record Payment modal ── */}
+      <Modal open={modal} onClose={() => setModal(false)} title="Record a Payment">
+        {data.upi_qr_image && (
+          <div className="flex flex-col items-center p-4 bg-slate-50 rounded-xl mb-4">
+            <p className="text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wide">Step 1 — Scan &amp; Pay</p>
+            <img src={data.upi_qr_image} alt="UPI QR" className="w-44 h-44 object-contain rounded-xl border border-slate-200" />
+            {data.shop_whatsapp && (
+              <a href={`https://wa.me/${data.shop_whatsapp.replace(/\D/g,'')}?text=${encodeURIComponent('Hi, I have made a payment. Please verify. Here is my screenshot.')}`}
+                target="_blank" rel="noreferrer"
+                className="mt-3 btn-secondary !text-xs !py-1.5 !border-green-300 !text-green-700">
+                <MessageCircle className="w-3.5 h-3.5" /> Step 2 — Send screenshot to owner
+              </a>
+            )}
+            <p className="text-xs text-slate-400 mt-2 text-center">Then fill the form below to record it</p>
+          </div>
+        )}
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="label">Amount Paid (₹) *</label>
+            <input className="input" type="number" min="1" step="1"
+              value={form.amount} onChange={e => setForm(p => ({ ...p, amount: e.target.value }))}
+              placeholder={String(totalDue)} />
+            <p className="text-xs text-slate-400 mt-1">Total due: {fmt(totalDue)}</p>
+          </div>
+          <div>
+            <label className="label">Payment Method</label>
+            <div className="flex gap-3">
+              {[['online','📱 Online (UPI)'],['cash','💵 Cash']].map(([v, label]) => (
+                <label key={v} className={`flex-1 flex items-center justify-center p-3 border-2 rounded-xl cursor-pointer transition-colors text-sm font-medium
+                  ${form.method === v ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-slate-200 text-slate-600 hover:border-slate-300'}`}>
+                  <input type="radio" name="method" value={v} className="sr-only"
+                    checked={form.method === v} onChange={() => setForm(p => ({ ...p, method: v }))} />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className="label">Transaction Note (optional)</label>
+            <textarea className="input h-16 resize-none"
+              value={form.screenshot_note}
+              onChange={e => setForm(p => ({ ...p, screenshot_note: e.target.value }))}
+              placeholder="e.g. UPI Ref: 123456789" />
+          </div>
+          <div className="flex gap-3 pt-1">
+            <button type="button" className="btn-secondary flex-1" onClick={() => setModal(false)}>Cancel</button>
+            <button type="submit" className="btn-primary flex-1" disabled={saving}>
+              {saving ? 'Submitting…' : 'Submit Payment'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   )
 }

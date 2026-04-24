@@ -88,6 +88,8 @@ export const shopApi = {
   // Borrows — single
   getBorrows:         (params)    => api.get('/shop/borrows/', { params }),
   getBorrow:          (id)        => api.get(`/shop/borrows/${id}/`),
+  updateBorrow:     (id, data) => api.put(`/shop/borrows/${id}/`, data),
+  patchBorrow:      (id, data) => api.patch(`/shop/borrows/${id}/`, data),
   createBorrow:       (data)      => api.post('/shop/borrows/', data),
   deleteBorrow:       (id)        => api.delete(`/shop/borrows/${id}/`),
   getBorrowSummary:   (params)    => api.get('/shop/borrows/summary/', { params }),
