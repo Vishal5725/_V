@@ -227,10 +227,9 @@ export default function AdminBorrows() {
 
       {/* Detail modal */}
       {detail&&(
-        <Modal open={!!detail} onClose={()=>setDetail(null)} title={`Borrow #${detail.id} — ${detail.customer_name}`} wide>
+        <Modal open={!!detail} onClose={()=>setDetail(null)} title={`Customer Name — ${detail.customer_name}`} wide>
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4 text-sm">
-              <div><span className="text-slate-400">Status</span><div className="mt-1"><Badge status={detail.status}/></div></div>
               <div><span className="text-slate-400">Date</span><p className="font-medium mt-1">{format(new Date(detail.created_at),'dd MMM yyyy')}</p></div>
               <div><span className="text-slate-400">Borrowed</span><p className="font-semibold text-lg mt-1">{fmt(detail.total_amount)}</p></div>
               <div><span className="text-slate-400">Balance Due</span><p className={`font-semibold text-lg mt-1 ${Number(detail.balance_due)>0?'text-red-600':'text-green-600'}`}>{fmt(detail.balance_due)}</p></div>
@@ -253,7 +252,6 @@ export default function AdminBorrows() {
                 {detail.payments.map(p=>(
                   <div key={p.id} className="flex justify-between items-center py-2 border-b border-slate-100 last:border-0 text-sm">
                     <div>
-                      <span className={`badge mr-2 ${p.is_verified?'bg-green-100 text-green-700':'bg-amber-100 text-amber-700'}`}>{p.is_verified?'Verified':'Pending'}</span>
                       <span className="text-slate-500">{p.method_display} · {format(new Date(p.paid_at),'dd MMM yyyy')}</span>
                     </div>
                     <span className="font-semibold">{fmt(p.amount)}</span>
